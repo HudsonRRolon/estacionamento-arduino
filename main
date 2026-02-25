@@ -1,0 +1,85 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <NewPing.h>
+
+// Configurações de Pinos [cite: 32, 33, 39, 40, 41]
+#define TRIG_PIN 9
+#define ECHO_PIN 8
+#define MAX_DIST 200 
+const int LED_VERDE = 2;
+const int LED_AMARELO = 3;
+const int LED_VERMELHO = 4;
+
+// Inicialização de componentes [cite: 35, 37]
+NewPing sonar(TRIG_PIN, ECHO_PIN, MAX_DIST);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  pinMode(LED_VERDE, OUTPUT);
+  pinMode(LED_AMARELO, OUTPUT);
+  pinMode(LED_VERMELHO, OUTPUT);
+  
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Estacionamento");
+  delay(1500);
+  lcd.clear();
+  
+  Serial.begin(9600);
+  Serial.println("Sistema iniciado");
+}
+
+void loop() {
+  int distancia = medirDistancia();
+  String estadoLED = "";
+
+  // Interface LCD [cite: 58, 59, 60]
+  lcd.setCursor(0, 0);
+  lcd.print("Dist: ");
+  if (distancia == -1) {
+    lcd.print("--- ");
+  } else {
+    lcd.print(distancia);
+    lcd.print("cm  ");
+  }
+
+  // Lógica de Alerta Visual [cite: 64, 67, 70, 73]
+  if (distancia > 7) {
+    acenderLEDs(true, false, false);
+    estadoLED = "Verde (seguro)";
+  } else if (distancia >= 5) {
+    acenderLEDs(false, true, false);
+    estadoLED = "Amarelo (atencao)";
+  } else if (distancia >= 3) {
+    acenderLEDs(false, false, true);
+    estadoLED = "Vermelho (alerta)";
+  } else {
+    acenderLEDs(false, false, false);
+    lcd.setCursor(0, 1);
+    lcd.print("Sem obstaculo   ");
+    estadoLED = "Nada detectado";
+  }
+
+  // Monitor Serial para Debug [cite: 80, 81, 83]
+  Serial.print("Distancia: ");
+  Serial.print(distancia);
+  Serial.print("cm | LED: ");
+  Serial.println(estadoLED);
+  
+  delay(200);
+}
+
+// Função para medição e tratamento de erros [cite: 85, 88]
+int medirDistancia() {
+  int dist = sonar.ping_cm();
+  if (dist == 0) return -1; 
+  return dist;
+}
+
+// Função auxiliar para controle dos LEDs [cite: 90, 91]
+void acenderLEDs(bool verde, bool amarelo, bool vermelho) {
+  digitalWrite(LED_VERDE, verde ? HIGH : LOW);
+  digitalWrite(LED_AMARELO, amarelo ? HIGH : LOW);
+  digitalWrite(LED_VERMELHO, vermelho ? HIGH : LOW);
+}
